@@ -1,4 +1,5 @@
-﻿using System;
+﻿using AuroraLib.Core.IO;
+using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
@@ -171,11 +172,46 @@ namespace FSAAPPatcher.Archive
 			WriteBE(dest, newFstSize);
 
 			// 5. Apply dol asm patches
-			foreach (var (Offset, Value) in patches)
+			foreach (var (Offset, Value) in patches.Where(p => p.Offset >= 0x80021840 && p.Offset <= 0x8045BCFF))
 			{
 				dest.Position = dolOffset + 0x2600 + (Offset - 0x80021840);
 				WriteBE(dest, Value);
 			}
+
+			// 6. Add custom asm to the end of the dol
+			var customAsm = File.ReadAllBytes("CustomAsm.bin");
+			uint customAsmOffset = 0x004B8760;
+			uint customAsmMemadr = 0x80544000;
+			uint customAsmSize = ((uint)customAsm.Length / 0x20 + 1) * 0x20;    // memclear is not moved by calculation yet
+			dest.Position = dolOffset + 4 * 2;
+			WriteBE(dest, customAsmOffset);
+			dest.Position = dolOffset + 4 * (7 + 11 + 2);
+			WriteBE(dest, customAsmMemadr);
+			dest.Position = dolOffset + 4 * (2 * (7 + 11) + 2);
+			WriteBE(dest, customAsmSize);
+			dest.Position = dolOffset + customAsmOffset;
+			dest.Write(customAsm);
+
+			uint customDataOffset = customAsmOffset + customAsmSize;
+			uint customDataMemadr = 0x80545000;
+			uint customDataSize = 0x1000;
+			if (customAsmMemadr + customAsmSize > customDataMemadr)
+				throw new IndexOutOfRangeException("Custom ASM overlaps with custom data region. Change customDataMemadr.");
+
+			dest.Position = dolOffset + 4 * (7 + 8);
+			WriteBE(dest, customDataOffset);
+			dest.Position = dolOffset + 4 * (7 + 11 + 7 + 8);
+			WriteBE(dest, customDataMemadr);
+			dest.Position = dolOffset + 4 * (2 * (7 + 11) + 7 + 8);
+			WriteBE(dest, customDataSize);
+			dest.Position = dolOffset + customDataOffset;
+			dest.Write(new byte[customDataSize]);
+
+			// 7. Apply AP signature in the headers
+			dest.Position = 4;
+			dest.Write("AP"u8);
+			dest.Position = 64;
+			dest.Write(" Archipelago FOR NINTENDO GAMECUBE"u8);
 
 			progress?.Report("ISO build complete.");
 		}

@@ -8,7 +8,23 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="CustomAsm\customasm.ld" />
+    <None Remove="CustomAsm\customasm.s" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="CustomAsm\customasm.ld" />
+    <EmbeddedResource Include="CustomAsm\customasm.s" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="FSALib" Version="1.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="customasm.bin">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>

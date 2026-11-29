@@ -134,6 +134,10 @@ namespace FSAAPPatcher
 							{
 								a.VariableByte4 = 0xA0;
 							}
+							else if (room.RoomIndex == 20 && a.Name == "PNPC" && a.VariableByte4 == 0b10101000)  // don't block door
+							{
+								a.VariableByte4 = 0b1111100;
+							}
 						}
 						else if (level.Id == "053")
 						{
@@ -229,6 +233,10 @@ namespace FSAAPPatcher
 				//(0x80288a60, 0x42800038),	// bne 0x80288a98 -> b 0x80288a98
 				// disable d-pad button behaviour
 				(0x8030a8d0, 0x42800078),	// rlwinm. r0, r3, 0x0, 0x1f, 0x1f -> b 0x8030a948
+				// Insert custom tick function (inserted after controller input stuff)
+				(0x8030aadc, 0x48239525),	// bl 0x8030a078 -> bl 0x80544000
+				// disable fairy upgrades
+				(0x8038df9c, 0x60000000),	// blt 0x8038dfa8 -> ori r0, r0, 0x0
 				// savedata crc check always passes
 				(0x803ce538, 0x60000000),	// beq 0x803ce850 -> ori r0, r0, 0x0
 				// death restores healthMax because if you die with <=4 healthMax, you will be stuck in a death loop
@@ -241,9 +249,106 @@ namespace FSAAPPatcher
 				// default level 0
 				(0x8040f5b8, 0x60000000),	// bge 0x8040f5cc -> ori r0, r0, 0x0
 				(0x8040f5c0, 0x60000000),	// blt 0x8040f5cc -> ori r0, r0, 0x0
+				// zoom out on the map
+				(0x8040f34c, 0x38000013),	// li r0, 0xf -> li r0, 0x13
+				(0x8040f51c, 0x4280000c),	// bne 0x8040f528 -> b 0x8040f528
+				(0x8041005c, 0x38000013),	// li r0, 0xf -> li r0, 0x13
+				(0x80410170, 0x38000013),	// li r0, 0xf -> li r0, 0x13
+				(0x8041087c, 0x38000013),	// li r0, 0x8 -> li r0, 0x13
 				// enable level select
 				(0x80413f08, 0x901f038c),	// stw r7, 0x38c(r31) -> stw r0, 0x38c(r31)
 			};
+
+			// door logic will check for a global amount of keys for the level, stored at 0x80545000 + (level << 2) + stage, instead of a held key
+			patches.AddRange(new List<(uint, uint)>
+			{
+				(0x802c66d0, 0x480103cd),	// bl       0x802d6a9c               #GetCurrentStage
+				(0x802c66d4, 0x80830004),	// lwz      r4, 0x4 (r3)
+				(0x802c66d8, 0x80630008),	// lwz      r3, 0x8 (r3)
+				(0x802c66dc, 0x1c840004),	// rlwinm   r4, r4, 0x2, 0x0, 0x1d
+				(0x802c66e0, 0x7c841a14),	// add      r4, r4, r3
+				(0x802c66e4, 0x3c608054),	// lis      r3, 0x8054
+				(0x802c66e8, 0x60635000),	// ori      r3, r3, 0x5000
+				(0x802c66ec, 0x7c632214),	// add      r3, r3, r4
+				(0x802c66f0, 0x88830000),	// lbz      r4, 0x0 (r3)
+				(0x802c66f4, 0x2c040001),	// cmpwi    r4, 0x1
+				(0x802c66f8, 0x418015a0),	// blt      0x802c7c94               #switchD_802c5a44::caseD_f
+				(0x802c66fc, 0x3884ffff),	// subi     r4, r4, 0x1
+				(0x802c6700, 0x98830000),	// stb      r4, 0x0 (r3)
+				(0x802c6704, 0x3800000a),	// li       r0, 0xa
+				(0x802c6708, 0x901f0230),	// stw      r0, 0x230 (r31)
+				(0x802c670c, 0x4280158c),	// b        0x802c7c94               #switchD_802c5a44::caseD_f
+			});
+
+			// moon gate logic will check for a global amount of moon pearls for the level, stored at 0x80545020 + (level << 2) + stage, instead of a held moon pearl
+			patches.AddRange(new List<(uint, uint)>
+			{
+				(0x802e86cc, 0x4bfee3d1),	// bl       0x802d6a9c               #GetCurrentStage
+				(0x802e86d0, 0x80830004),	// lwz      r4, 0x4 (r3)
+				(0x802e86d4, 0x80630008),	// lwz      r3, 0x8 (r3)
+				(0x802e86d8, 0x5484103a),	// rlwinm   r4, r4, 0x2, 0x0, 0x1d
+				(0x802e86dc, 0x7c841a14),	// add      r4, r4, r3
+				(0x802e86e0, 0x3c608054),	// lis      r3, 0x8054
+				(0x802e86e4, 0x60635020),	// ori      r3, r3, 0x5020
+				(0x802e86e8, 0x7c632214),	// add      r3, r3, r4
+				(0x802e86ec, 0x88830000),	// lbz      r4, 0x0 (r3)
+				(0x802e86f0, 0x2c040001),	// cmpwi    r4, 0x1
+				(0x802e86f4, 0x4180018c),	// blt      0x802e8880
+				(0x802e86f8, 0x3884ffff),	// subi     r4, r4, 0x1
+				(0x802e86fc, 0x98830000),	// stb      r4, 0x0 (r3)
+
+				(0x802e8700, 0x38600001),	// li       r3, 0x1
+				(0x802e8704, 0x38000014),	// li       r0, 0x14
+				(0x802e8708, 0x4280001c),	// b        0x802e8724
+				
+				(0x802e8864, 0x60000000),	// ori      r0, r0, 0x0
+				(0x802e8868, 0x60000000),	// ori      r0, r0, 0x0
+				(0x802e886c, 0x60000000),	// ori      r0, r0, 0x0
+				(0x802e8870, 0x60000000),	// ori      r0, r0, 0x0
+			});
+
+			// big chest logic will check for a global amount of big keys for the level, stored at 0x80545040 + (level >> 1), instead of a held big key
+			patches.AddRange(new List<(uint, uint)>
+			{
+				(0x802c6bac, 0x4800fef1),	// bl       0x802d6a9c               #GetCurrentStage
+				(0x802c6bb0, 0x80830004),	// lwz      r4, 0x4 (r3)
+				(0x802c6bb4, 0x5484f87e),	// rlwinm   r4, r4, 0x1f, 0x1, 0x1f
+				(0x802c6bb8, 0x3c608054),	// lis      r3, 0x8054
+				(0x802c6bbc, 0x60635040),	// ori      r3, r3, 0x5040
+				(0x802c6bc0, 0x7c632214),	// add      r3, r3, r4
+				(0x802c6bc4, 0x88830000),	// lbz      r4, 0x0 (r3)
+				(0x802c6bc8, 0x2c040001),	// cmpwi    r4, 0x1
+				(0x802c6bcc, 0x418010c8),	// blt      0x802c7c94               #switchD_802c5a44::caseD_f
+				(0x802c6bd0, 0x3884ffff),	// subi     r4, r4, 0x1
+				(0x802c6bd4, 0x98830000),	// stb      r4, 0x0 (r3)
+				(0x802c6bd8, 0x42800024),	// b        0x802c6bfc
+			});
+
+			// letter/book logic will check for a global amount of letter/book, stored at 0x80545044 + (0/1), instead of a held letter/book
+			// if any npc requires a different key item, that check will always fail now (removed cases for key and big key)
+			patches.AddRange(new List<(uint, uint)>
+			{
+				(0x803840d0, 0x57c0063e),	// rlwinm   r0, r30, 0x0, 0x18, 0x1f
+				(0x803840d4, 0x28000002),	// cmplwi   r0, 0x2
+				(0x803840d8, 0x4182000c),	// beq      0x803840e4
+				(0x803840dc, 0x28000010),	// cmplwi   r0, 0x10
+				(0x803840e0, 0x40820284),	// bne      0x80384364
+				(0x803840e4, 0x3c608054),	// lis      r3, 0x8054
+				(0x803840e8, 0x60635044),	// ori      r3, r3, 0x5044
+				(0x803840ec, 0x57c0e63e),	// rlwinm   r0, r30, 0x1c, 0x18, 0x1f
+				(0x803840f0, 0x7c630214),	// add      r3, r3, r0
+				(0x803840f4, 0x88830000),	// lbz      r4, 0x0 (r3)
+				(0x803840f8, 0x2c040000),	// cmpwi    r4, 0x0
+				(0x803840fc, 0x41820268),	// beq      0x80384364
+				(0x80384100, 0x7efabb78),	// or       r26, r23, r23
+				(0x80384104, 0x42800260),	// b        0x80384364
+			});
+
+			// move the memclear start address from 0x80543f6c to 0x80546000, this is to stop it from clearing the custom asm down below
+			patches.AddRange(new List<(uint, uint)>
+			{
+				(0x8004513c, 0x38036000),	// addi r0,r3,0x3f6c -> addi r0,r3,0x6000
+			});
 
 			var outputIso = Path.Join(Path.GetDirectoryName(iso), $"{Path.GetFileNameWithoutExtension(iso)}_modified.iso");
 			levelService.ExportIso(game, outputIso, patches, progress: progress);

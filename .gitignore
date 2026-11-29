@@ -399,3 +399,6 @@ FodyWeavers.xsd
 
 # JetBrains Rider
 *.sln.iml
+FSAAPPatcher/CustomAsm/customasm.o
+FSAAPPatcher/CustomAsm/customasm.elf
+FSAAPPatcher/customasm.bin

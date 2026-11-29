@@ -180,6 +180,42 @@ namespace FSAAPPatcher.Services
 			progress?.Report("Opening GameCube disc image…");
 			using var gcm = GcmReader.Open(isoPath);
 
+			//Directory.CreateDirectory(Path.Combine(tempDir, "sys"));
+			//var dolfile = File.Create(Path.Combine(tempDir, "sys", "main.dol"));
+			//gcm.OpenDol().CopyTo(dolfile);
+			//dolfile.Flush();
+			//dolfile.Dispose();
+			//
+			//var dol = gcm.OpenDol();
+			//var textOffsets = new uint[7];
+			//var dataOffsets = new uint[11];
+			//for (int i = 0; i < textOffsets.Length; i++)
+			//	textOffsets[i] = dol.ReadUInt32BigEndian();
+			//for (int i = 0; i < dataOffsets.Length; i++)
+			//	dataOffsets[i] = dol.ReadUInt32BigEndian();
+			//var textRams = new uint[7];
+			//var dataRams = new uint[11];
+			//for (int i = 0; i < textRams.Length; i++)
+			//	textRams[i] = dol.ReadUInt32BigEndian();
+			//for (int i = 0; i < dataRams.Length; i++)
+			//	dataRams[i] = dol.ReadUInt32BigEndian();
+			//var textSizes = new uint[7];
+			//var dataSizes = new uint[11];
+			//for (int i = 0; i < textSizes.Length; i++)
+			//	textSizes[i] = dol.ReadUInt32BigEndian();
+			//for (int i = 0; i < dataSizes.Length; i++)
+			//	dataSizes[i] = dol.ReadUInt32BigEndian();
+			//
+			//for (int i = 0; i < textOffsets.Length; i++)
+			//{
+			//	Console.WriteLine($"Text segment {i}: offset=0x{textOffsets[i]:X8}, ram=0x{textRams[i]:X8}-0x{(textRams[i] + textSizes[i] - 1):X8}, size=0x{textSizes[i]:X8}");
+			//}
+			//
+			//for (int i = 0; i < dataOffsets.Length; i++)
+			//{
+			//	Console.WriteLine($"Data segment {i}: offset=0x{dataOffsets[i]:X8}, ram=0x{dataRams[i]:X8}-0x{(dataRams[i] + dataSizes[i] - 1):X8}, size=0x{dataSizes[i]:X8}");
+			//}
+
 			// Boss arc files live at GC4Sword_usa/Boss/boss*.arc
 			const string bossDir = "GC4Sword_usa/Boss";
 			var arcEntries = gcm.ListFiles(bossDir)
@@ -196,37 +232,6 @@ namespace FSAAPPatcher.Services
 			string tempDir = Path.Combine(Path.GetTempPath(), "FSARandomizerAP", "iso_extracted",
 										  Path.GetFileNameWithoutExtension(isoPath));
 			game.TempExtractDirectory = tempDir;
-
-			//Directory.CreateDirectory(Path.Combine(tempDir, "sys"));
-			//var dolfile = File.Create(Path.Combine(tempDir, "sys", "main.dol"));
-			//gcm.OpenDol().CopyTo(dolfile);
-			//dolfile.Flush();
-			//dolfile.Dispose();
-			//
-			//var dol = gcm.OpenDol();
-			//var textOffsets = new uint[7];
-			//var dataOffsets = new uint[11];
-			//for (int i = 0; i < textOffsets.Length; i++)
-			//	textOffsets[i] = dol.ReadUInt32BigEndian();
-			//for (int i = 0; i < dataOffsets.Length; i++)
-			//	dataOffsets[i] = dol.ReadUInt32BigEndian();
-			//dol.Seek(0x90, SeekOrigin.Begin);
-			//var textSizes = new uint[7];
-			//var dataSizes = new uint[11];
-			//for (int i = 0; i < textSizes.Length; i++)
-			//	textSizes[i] = dol.ReadUInt32BigEndian();
-			//for (int i = 0; i < dataSizes.Length; i++)
-			//	dataSizes[i] = dol.ReadUInt32BigEndian();
-			//
-			//for (int i = 0; i < textOffsets.Length; i++)
-			//{
-			//	progress?.Report($"Text segment {i}: offset=0x{textOffsets[i]:X8}, size=0x{textSizes[i]:X8}");
-			//}
-			//
-			//for (int i = 0; i < dataOffsets.Length; i++)
-			//{
-			//	progress?.Report($"Data segment {i}: offset=0x{dataOffsets[i]:X8}, size=0x{dataSizes[i]:X8}");
-			//}
 
 			foreach (var entry in arcEntries)
 			{
